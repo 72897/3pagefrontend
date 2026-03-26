@@ -143,6 +143,16 @@ export default function Dashboard({ initialStatus = "" }: { initialStatus?: stri
                 </tr>
               </thead>
               <tbody>
+                {shown.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                      {scans.length === 0 ? "No scans yet. Start one with New scan." : "No scan matches. "}
+                      {scans.length > 0 && (
+                        <button className="underline" onClick={() => change({ search: "", status: "", type: "" })}>Clear filters</button>
+                      )}
+                    </td>
+                  </tr>
+                )}
                 {shown.map((scan, i) => (
                   <motion.tr
                     key={scan.id}
