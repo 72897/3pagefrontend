@@ -7,14 +7,11 @@ import { SeverityBadge } from "../components/SeverityBadge";
 import { StatusChip } from "../components/StatusChip";
 import { NewScanDialog } from "../components/NewScanDialog";
 import { org } from "../data/mockData";
-import { download, selectScans, STATUSES, toCsv, totals, TYPES, type Status, type View } from "../lib/scans";
+import { ago, download, selectScans, STATUSES, toCsv, totals, TYPES, type Status, type View } from "../lib/scans";
 import { useScans } from "../ScansContext";
 
 const PAGE_SIZE = 8;
-const ago = (date: string) => {
-  const hours = Math.floor((Date.now() - Date.parse(date)) / 3_600_000);
-  return hours < 1 ? "just now" : hours < 24 ? `${hours}h ago` : `${Math.floor(hours / 24)}d ago`;
-};
+
 const select = "rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground";
 
 export default function Dashboard({ initialStatus = "" }: { initialStatus?: string }) {

@@ -92,3 +92,11 @@ export function download(name: string, text: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
+
+export function ago(date: string, now = Date.now()): string {
+  const minutes = Math.floor((now - Date.parse(date)) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)}h ago`;
+  return `${Math.floor(minutes / 60 / 24)}d ago`;
+}

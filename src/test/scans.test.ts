@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sampleScans } from "../data/mockData";
+import * as rules from "../lib/scans";
 import { atTime, createScan, SCAN_SECONDS, selectScans, toCsv, totals, type View } from "../lib/scans";
 
 const view: View = { search: "", status: "", type: "", sort: "newest" };
@@ -23,6 +24,11 @@ describe("scans", () => {
     const counts = selectScans(sampleScans, { ...view, sort: "severity" }).map((s) => s.vulnerabilities.critical);
     expect(counts).toEqual([...counts].sort((a, b) => b - a));
     expect(selectScans(sampleScans, { ...view, search: "zzz" })).toEqual([]);
+  });
+  it("tells the age of a scan", () => {
+    const now = Date.parse("2026-01-10T12:00:00Z");
+    const age = (date: string) => rules.ago(date, now);
+    expect(["2026-01-10T11:59:30Z", "2026-01-10T11:15:00Z", "2026-01-10T09:00:00Z", "2026-01-07T12:00:00Z"].map(age)).toEqual(["just now", "45m ago", "3h ago", "3d ago"]);
   });
   it("adds up the findings", () => {
     expect(totals([])).toEqual({ critical: 0, high: 0, medium: 0, low: 0 });
