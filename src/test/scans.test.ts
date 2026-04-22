@@ -30,6 +30,10 @@ describe("scans", () => {
     const age = (date: string) => rules.ago(date, now);
     expect(["2026-01-10T11:59:30Z", "2026-01-10T11:15:00Z", "2026-01-10T09:00:00Z", "2026-01-07T12:00:00Z"].map(age)).toEqual(["just now", "45m ago", "3h ago", "3d ago"]);
   });
+  it("names the risk of a scan", () => {
+    const none = { critical: 0, high: 0, medium: 0, low: 0 };
+    expect([none, { ...none, low: 4 }, { ...none, medium: 9 }, { ...none, medium: 10 }, { ...none, critical: 1 }].map(rules.risk)).toEqual(["None", "Low", "Medium", "High", "Critical"]);
+  });
   it("adds up the findings", () => {
     expect(totals([])).toEqual({ critical: 0, high: 0, medium: 0, low: 0 });
     expect(totals(sampleScans).critical).toBe(sampleScans.reduce((sum, s) => sum + s.vulnerabilities.critical, 0));

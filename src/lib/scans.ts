@@ -100,3 +100,11 @@ export function ago(date: string, now = Date.now()): string {
   if (minutes < 60 * 24) return `${Math.floor(minutes / 60)}h ago`;
   return `${Math.floor(minutes / 60 / 24)}d ago`;
 }
+
+/** One word for the whole scan. Many medium findings count as much as a high one. */
+export function risk({ critical, high, medium, low }: Vulnerabilities): "Critical" | "High" | "Medium" | "Low" | "None" {
+  if (critical > 0) return "Critical";
+  if (high > 0 || medium >= 10) return "High";
+  if (medium > 0) return "Medium";
+  return low > 0 ? "Low" : "None";
+}

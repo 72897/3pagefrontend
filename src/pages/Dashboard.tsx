@@ -7,7 +7,7 @@ import { SeverityBadge } from "../components/SeverityBadge";
 import { StatusChip } from "../components/StatusChip";
 import { NewScanDialog } from "../components/NewScanDialog";
 import { org } from "../data/mockData";
-import { ago, download, selectScans, STATUSES, toCsv, totals, TYPES, type Status, type View } from "../lib/scans";
+import { ago, download, risk, selectScans, STATUSES, toCsv, totals, TYPES, type Status, type View } from "../lib/scans";
 import { useScans } from "../ScansContext";
 
 const PAGE_SIZE = 8;
@@ -161,7 +161,10 @@ export default function Dashboard({ initialStatus = "" }: { initialStatus?: stri
                   >
                     <td className="px-4 py-3.5">
                       <Link to={`/scans/${scan.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-foreground hover:underline">{scan.name}</Link>
-                      <span className="block text-xs text-muted-foreground">{scan.target}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {scan.target}
+                        {scan.status === "Completed" && `, risk: ${risk(scan.vulnerabilities).toLowerCase()}`}
+                      </span>
                     </td>
                     <td className="px-4 py-3.5 text-muted-foreground">{scan.type}</td>
                     <td className="px-4 py-3.5">
