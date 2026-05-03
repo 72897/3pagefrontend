@@ -108,3 +108,7 @@ export function risk({ critical, high, medium, low }: Vulnerabilities): "Critica
   if (medium > 0) return "Medium";
   return low > 0 ? "Low" : "None";
 }
+
+export function checkFree(scans: Scan[], target: string) {
+  if (scans.some((scan) => scan.target === target && scan.status === "Running")) throw new Error(`${target} is already being scanned`);
+}

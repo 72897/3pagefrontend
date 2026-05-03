@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { sampleScans } from "./data/mockData";
-import { atTime, createScan, type Scan, type ScanType } from "./lib/scans";
+import { atTime, checkFree, createScan, type Scan, type ScanType } from "./lib/scans";
 
 const KEY = "aps-scans";
 
@@ -45,6 +45,7 @@ export function ScansProvider({ children }: { children: ReactNode }) {
     scans,
     add: (form) => {
       const scan = createScan(form);
+      checkFree(scans, scan.target);
       setScans((list) => [scan, ...list]);
       return scan;
     },

@@ -34,6 +34,12 @@ describe("scans", () => {
     const none = { critical: 0, high: 0, medium: 0, low: 0 };
     expect([none, { ...none, low: 4 }, { ...none, medium: 9 }, { ...none, medium: 10 }, { ...none, critical: 1 }].map(rules.risk)).toEqual(["None", "Low", "Medium", "High", "Critical"]);
   });
+  it("refuses a host that is being scanned", () => {
+    const scan = createScan(form);
+    expect(() => rules.checkFree([scan], scan.target)).toThrow("already being scanned");
+    expect(() => rules.checkFree([{ ...scan, status: "Stopped" }], scan.target)).not.toThrow();
+    expect(() => rules.checkFree([scan], "other.example.com")).not.toThrow();
+  });
   it("adds up the findings", () => {
     expect(totals([])).toEqual({ critical: 0, high: 0, medium: 0, low: 0 });
     expect(totals(sampleScans).critical).toBe(sampleScans.reduce((sum, s) => sum + s.vulnerabilities.critical, 0));
