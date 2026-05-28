@@ -7,7 +7,7 @@ import { SeverityBadge } from "../components/SeverityBadge";
 import { StatusChip } from "../components/StatusChip";
 import { NewScanDialog } from "../components/NewScanDialog";
 import { org } from "../data/mockData";
-import { ago, download, risk, selectScans, STATUSES, toCsv, toJson, totals, TYPES, type Status, type View } from "../lib/scans";
+import { ago, download, risk, riskyHosts, selectScans, STATUSES, toCsv, toJson, totals, TYPES, type Status, type View } from "../lib/scans";
 import { useScans } from "../ScansContext";
 
 const PAGE_SIZE = 8;
@@ -39,6 +39,7 @@ export default function Dashboard({ initialStatus = "" }: { initialStatus?: stri
   const amount = (status: Status) => scans.filter((scan) => scan.status === status).length;
   const facts = [["Org", org.name], ["Owner", org.owner], ["Total Scans", scans.length], ["Running", amount("Running")], ["Scheduled", amount("Scheduled")], ["Failed Scans", amount("Failed")]];
 
+  const hosts = riskyHosts(scans);
   const severityIcons = [ShieldAlert, AlertTriangle, AlertTriangle, AlertTriangle];
 
   return (
@@ -96,6 +97,22 @@ export default function Dashboard({ initialStatus = "" }: { initialStatus?: stri
             </motion.div>
           ))}
         </div>
+
+        {hosts.length > 0 && (
+          <section className="rounded-xl border border-border bg-card p-4">
+            <h2 className="font-semibold text-foreground mb-2">Fix these first</h2>
+            <ul className="space-y-1 text-sm">
+              {hosts.map(({ target, scans: count, latest }) => (
+                <li key={target} className="flex flex-wrap justify-between gap-x-4">
+                  <Link to={`/scans/${latest.id}`} className="text-foreground hover:underline">{target}</Link>
+                  <span className="text-muted-foreground">
+                    {risk(latest.vulnerabilities)} risk, {count} {count === 1 ? "scan" : "scans"}, last {ago(latest.startedAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* Toolbar */}
         <div className="flex flex-wrap items-center gap-3">

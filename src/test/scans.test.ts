@@ -56,6 +56,14 @@ describe("scans", () => {
     const days = (sort: View["sort"]) => selectScans(list, { ...view, sort }).map((scan) => new Date(scan.startedAt).getDate());
     expect([days("host"), days("oldest"), days("newest")]).toEqual([[3, 2, 1], [1, 2, 3], [3, 2, 1]]);
   });
+  it("ranks hosts by their latest finished scan", () => {
+    const none = { critical: 0, high: 0, medium: 0, low: 0 };
+    const make = (target: string, day: number, found: object) => ({ ...createScan({ ...form, target }, new Date(2026, 0, day)), status: "Completed" as const, vulnerabilities: { ...none, ...found } });
+    const list = [make("a.example.com", 2, { low: 1 }), make("a.example.com", 1, { critical: 9 }), make("b.example.com", 1, { high: 1 }), make("c.example.com", 1, {})];
+    expect(rules.riskyHosts(list).map((host) => [host.target, host.scans])).toEqual([["b.example.com", 1], ["a.example.com", 2]]);
+    expect(rules.riskyHosts(list, 1)).toHaveLength(1);
+    expect(rules.riskyHosts([createScan(form)])).toEqual([]);
+  });
   it("adds up the findings", () => {
     expect(totals([])).toEqual({ critical: 0, high: 0, medium: 0, low: 0 });
     expect(totals(sampleScans).critical).toBe(sampleScans.reduce((sum, s) => sum + s.vulnerabilities.critical, 0));

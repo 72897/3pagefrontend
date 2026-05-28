@@ -121,3 +121,24 @@ export function risk({ critical, high, medium, low }: Vulnerabilities): "Critica
 export function checkFree(scans: Scan[], target: string) {
   if (scans.some((scan) => scan.target === target && scan.status === "Running")) throw new Error(`${target} is already being scanned`);
 }
+
+export interface Host {
+  target: string;
+  scans: number;
+  latest: Scan;
+}
+
+/** Only the latest finished scan of a host counts, because older findings may be fixed. */
+export function riskyHosts(scans: Scan[], most = 5): Host[] {
+  const hosts = new Map<string, Host>();
+  for (const scan of scans) {
+    if (scan.status !== "Completed") continue;
+    const known = hosts.get(scan.target);
+    const newer = !known || Date.parse(scan.startedAt) > Date.parse(known.latest.startedAt);
+    hosts.set(scan.target, { target: scan.target, scans: (known?.scans ?? 0) + 1, latest: newer ? scan : known.latest });
+  }
+  return [...hosts.values()]
+    .filter((host) => weight(host.latest.vulnerabilities) > 0)
+    .sort((a, b) => weight(b.latest.vulnerabilities) - weight(a.latest.vulnerabilities))
+    .slice(0, most);
+}
