@@ -45,6 +45,11 @@ describe("scans", () => {
     expect(scan).toMatchObject({ target: "shop.example.com", risk: "None" });
     expect(scan).not.toHaveProperty("id");
   });
+  it("finds words in any order", () => {
+    const scan = createScan(form);
+    expect(selectScans([scan], { ...view, search: " greybox  SHOP " })).toHaveLength(1);
+    expect(selectScans([scan], { ...view, search: "shop blackbox" })).toHaveLength(0);
+  });
   it("adds up the findings", () => {
     expect(totals([])).toEqual({ critical: 0, high: 0, medium: 0, low: 0 });
     expect(totals(sampleScans).critical).toBe(sampleScans.reduce((sum, s) => sum + s.vulnerabilities.critical, 0));

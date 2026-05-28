@@ -52,11 +52,11 @@ export function createScan(form: { name: string; target: string; type: ScanType 
 const weight = ({ critical, high, medium, low }: Vulnerabilities) => critical * 1e9 + high * 1e6 + medium * 1e3 + low;
 
 export function selectScans(scans: Scan[], view: View): Scan[] {
-  const text = view.search.trim().toLowerCase();
+  const words = view.search.toLowerCase().split(/\s+/).filter(Boolean);
   return scans
     .filter(
       (scan) =>
-        `${scan.name} ${scan.target} ${scan.type}`.toLowerCase().includes(text) &&
+        words.every((word) => `${scan.name} ${scan.target} ${scan.type}`.toLowerCase().includes(word)) &&
         (!view.status || scan.status === view.status) &&
         (!view.type || scan.type === view.type)
     )
