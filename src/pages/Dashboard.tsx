@@ -120,8 +120,10 @@ export default function Dashboard({ initialStatus = "" }: { initialStatus?: stri
           </select>
           <select aria-label="Sort" value={view.sort} onChange={(e) => change({ sort: e.target.value as View["sort"] })} className={select}>
             <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
             <option value="severity">Most severe first</option>
             <option value="name">Name</option>
+            <option value="host">Host</option>
           </select>
           <button
             onClick={() => setCreating(true)}

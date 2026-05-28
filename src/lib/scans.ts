@@ -1,4 +1,5 @@
 export const STATUSES = ["Running", "Completed", "Scheduled", "Failed", "Stopped"] as const;
+export const SORTS = ["newest", "oldest", "severity", "name", "host"] as const;
 export const TYPES = ["Greybox", "Blackbox"] as const;
 export type Status = (typeof STATUSES)[number];
 export type ScanType = (typeof TYPES)[number];
@@ -25,7 +26,7 @@ export interface View {
   search: string;
   status: string;
   type: string;
-  sort: "newest" | "name" | "severity";
+  sort: (typeof SORTS)[number];
 }
 
 const NONE: Vulnerabilities = { critical: 0, high: 0, medium: 0, low: 0 };
@@ -62,6 +63,8 @@ export function selectScans(scans: Scan[], view: View): Scan[] {
     )
     .sort((a, b) => {
       if (view.sort === "name") return a.name.localeCompare(b.name);
+      if (view.sort === "host") return a.target.localeCompare(b.target) || Date.parse(b.startedAt) - Date.parse(a.startedAt);
+      if (view.sort === "oldest") return Date.parse(a.startedAt) - Date.parse(b.startedAt);
       if (view.sort === "severity") return weight(b.vulnerabilities) - weight(a.vulnerabilities);
       return Date.parse(b.startedAt) - Date.parse(a.startedAt);
     });

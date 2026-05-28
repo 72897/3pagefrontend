@@ -50,6 +50,12 @@ describe("scans", () => {
     expect(selectScans([scan], { ...view, search: " greybox  SHOP " })).toHaveLength(1);
     expect(selectScans([scan], { ...view, search: "shop blackbox" })).toHaveLength(0);
   });
+  it("sorts by host and by age", () => {
+    const make = (target: string, day: number) => createScan({ ...form, target }, new Date(2026, 0, day));
+    const list = [make("b.example.com", 1), make("a.example.com", 2), make("a.example.com", 3)];
+    const days = (sort: View["sort"]) => selectScans(list, { ...view, sort }).map((scan) => new Date(scan.startedAt).getDate());
+    expect([days("host"), days("oldest"), days("newest")]).toEqual([[3, 2, 1], [1, 2, 3], [3, 2, 1]]);
+  });
   it("adds up the findings", () => {
     expect(totals([])).toEqual({ critical: 0, high: 0, medium: 0, low: 0 });
     expect(totals(sampleScans).critical).toBe(sampleScans.reduce((sum, s) => sum + s.vulnerabilities.critical, 0));
