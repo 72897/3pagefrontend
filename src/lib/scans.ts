@@ -85,9 +85,15 @@ export function toCsv(scans: Scan[]): string {
   return [["Name", "Target", "Type", "Status", "Progress", "Critical", "High", "Medium", "Low", "Started"], ...rows].map((row) => row.map(cell).join(",")).join("\r\n");
 }
 
+export function toJson(scans: Scan[]): string {
+  return JSON.stringify(scans.map(({ id: _id, ...scan }) => ({ ...scan, risk: risk(scan.vulnerabilities) })), null, 2);
+}
+
 export function download(name: string, text: string) {
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob(["\ufeff", text], { type: "text/csv" }));
+  const csv = name.endsWith(".csv");
+  // Excel needs the mark at the start to read UTF-8, JSON must not have it
+  link.href = URL.createObjectURL(new Blob([csv ? `\ufeff${text}` : text], { type: csv ? "text/csv" : "application/json" }));
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);

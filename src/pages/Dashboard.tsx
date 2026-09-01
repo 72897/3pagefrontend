@@ -7,7 +7,7 @@ import { SeverityBadge } from "../components/SeverityBadge";
 import { StatusChip } from "../components/StatusChip";
 import { NewScanDialog } from "../components/NewScanDialog";
 import { org } from "../data/mockData";
-import { ago, download, risk, selectScans, STATUSES, toCsv, totals, TYPES, type Status, type View } from "../lib/scans";
+import { ago, download, risk, selectScans, STATUSES, toCsv, toJson, totals, TYPES, type Status, type View } from "../lib/scans";
 import { useScans } from "../ScansContext";
 
 const PAGE_SIZE = 8;
@@ -57,6 +57,13 @@ export default function Dashboard({ initialStatus = "" }: { initialStatus?: stri
             className="px-4 py-2 text-sm font-medium rounded-lg border border-border bg-background text-foreground hover:bg-accent transition-colors disabled:opacity-50"
           >
             Export CSV
+          </button>
+          <button
+            disabled={filteredScans.length === 0}
+            onClick={() => download("scans.json", toJson(filteredScans))}
+            className="px-4 py-2 text-sm font-medium rounded-lg border border-border bg-background text-foreground hover:bg-accent transition-colors disabled:opacity-50"
+          >
+            Export JSON
           </button>
         </div>
       </div>

@@ -40,6 +40,11 @@ describe("scans", () => {
     expect(() => rules.checkFree([{ ...scan, status: "Stopped" }], scan.target)).not.toThrow();
     expect(() => rules.checkFree([scan], "other.example.com")).not.toThrow();
   });
+  it("writes JSON with the risk and without internal ids", () => {
+    const [scan] = JSON.parse(rules.toJson([createScan(form)]));
+    expect(scan).toMatchObject({ target: "shop.example.com", risk: "None" });
+    expect(scan).not.toHaveProperty("id");
+  });
   it("adds up the findings", () => {
     expect(totals([])).toEqual({ critical: 0, high: 0, medium: 0, low: 0 });
     expect(totals(sampleScans).critical).toBe(sampleScans.reduce((sum, s) => sum + s.vulnerabilities.critical, 0));
