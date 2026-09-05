@@ -1,22 +1,8 @@
-export interface ScanEntry {
-  id: string;
-  name: string;
-  type: "Greybox" | "Blackbox";
-  status: "Completed" | "Scheduled" | "Failed";
-  progress: number;
-  vulnerabilities: {
-    critical: number;
-    high: number;
-    medium: number;
-    low: number;
-  };
-  lastScan: string;
-}
+import type { Scan } from "../lib/scans";
 
 export interface LogEntry {
   timestamp: string;
   message: string;
-  highlights?: { text: string; type: "url" | "code" | "keyword" | "header" }[];
 }
 
 export interface Finding {
@@ -28,35 +14,22 @@ export interface Finding {
   description: string;
 }
 
-export const orgStats = {
-  org: "Project X",
-  owner: "Nammagiri",
-  totalScans: 100,
-  scheduled: 1000,
-  rescans: 100,
-  failedScans: 100,
-  lastRefresh: "10 mins ago",
-};
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
-export const severityStats = [
-  { label: "Critical Severity", count: 86, change: "+2%", direction: "up" as const, description: "increase than yesterday" },
-  { label: "High Severity", count: 16, change: "+0.9%", direction: "up" as const, description: "increase than yesterday" },
-  { label: "Medium Severity", count: 26, change: "+0.9%", direction: "down" as const, description: "decrease than yesterday" },
-  { label: "Low Severity", count: 16, change: "+0.9%", direction: "up" as const, description: "increase than yesterday" },
-];
+export const org = { name: "Project X", owner: "Nammagiri" };
 
-export const scans: ScanEntry[] = [
-  { id: "1", name: "Web App Servers", type: "Greybox", status: "Completed", progress: 100, vulnerabilities: { critical: 5, high: 12, medium: 23, low: 18 }, lastScan: "4d ago" },
-  { id: "2", name: "Web App Servers", type: "Greybox", status: "Completed", progress: 100, vulnerabilities: { critical: 5, high: 12, medium: 23, low: 18 }, lastScan: "4d ago" },
-  { id: "3", name: "Web App Servers", type: "Greybox", status: "Completed", progress: 100, vulnerabilities: { critical: 5, high: 12, medium: 23, low: 18 }, lastScan: "4d ago" },
-  { id: "4", name: "Web App Servers", type: "Greybox", status: "Completed", progress: 100, vulnerabilities: { critical: 5, high: 12, medium: 23, low: 18 }, lastScan: "4d ago" },
-  { id: "5", name: "Web App Servers", type: "Greybox", status: "Completed", progress: 100, vulnerabilities: { critical: 5, high: 12, medium: 23, low: 18 }, lastScan: "4d ago" },
-  { id: "6", name: "Web App Servers", type: "Greybox", status: "Completed", progress: 100, vulnerabilities: { critical: 5, high: 12, medium: 23, low: 18 }, lastScan: "4d ago" },
-  { id: "7", name: "Web App Servers", type: "Greybox", status: "Completed", progress: 100, vulnerabilities: { critical: 5, high: 12, medium: 23, low: 18 }, lastScan: "4d ago" },
-  { id: "8", name: "Web App Servers", type: "Greybox", status: "Scheduled", progress: 100, vulnerabilities: { critical: 5, high: 12, medium: 0, low: 0 }, lastScan: "4d ago" },
-  { id: "9", name: "Web App Servers", type: "Greybox", status: "Scheduled", progress: 100, vulnerabilities: { critical: 5, high: 12, medium: 0, low: 0 }, lastScan: "4d ago" },
-  { id: "10", name: "IoT Devices", type: "Blackbox", status: "Failed", progress: 10, vulnerabilities: { critical: 2, high: 4, medium: 8, low: 1 }, lastScan: "3d ago" },
-  { id: "11", name: "Temp Data", type: "Blackbox", status: "Failed", progress: 10, vulnerabilities: { critical: 2, high: 4, medium: 8, low: 1 }, lastScan: "3d ago" },
+export const sampleScans: Scan[] = [
+  { id: "1", name: "Web App Servers", target: "app.democorp.com", type: "Greybox", status: "Completed", progress: 100, vulnerabilities: { critical: 5, high: 12, medium: 23, low: 18 }, startedAt: daysAgo(1) },
+  { id: "2", name: "Help Desk", target: "helpdesk.democorp.com", type: "Greybox", status: "Completed", progress: 100, vulnerabilities: { critical: 1, high: 1, medium: 1, low: 0 }, startedAt: daysAgo(2) },
+  { id: "3", name: "Customer Portal", target: "portal.democorp.com", type: "Greybox", status: "Completed", progress: 100, vulnerabilities: { critical: 0, high: 3, medium: 9, low: 14 }, startedAt: daysAgo(3) },
+  { id: "4", name: "Payment API", target: "pay.democorp.com", type: "Greybox", status: "Completed", progress: 100, vulnerabilities: { critical: 2, high: 5, medium: 4, low: 6 }, startedAt: daysAgo(4) },
+  { id: "5", name: "Mail Gateway", target: "mail.democorp.com", type: "Blackbox", status: "Completed", progress: 100, vulnerabilities: { critical: 0, high: 1, medium: 6, low: 9 }, startedAt: daysAgo(5) },
+  { id: "6", name: "Partner API", target: "partners.democorp.com", type: "Greybox", status: "Completed", progress: 100, vulnerabilities: { critical: 1, high: 4, medium: 7, low: 3 }, startedAt: daysAgo(6) },
+  { id: "7", name: "Staging Site", target: "staging.democorp.com", type: "Greybox", status: "Completed", progress: 100, vulnerabilities: { critical: 3, high: 8, medium: 12, low: 20 }, startedAt: daysAgo(8) },
+  { id: "8", name: "Mobile Backend", target: "mobile.democorp.com", type: "Greybox", status: "Scheduled", progress: 0, vulnerabilities: { critical: 0, high: 0, medium: 0, low: 0 }, startedAt: daysAgo(0) },
+  { id: "9", name: "Admin Console", target: "admin.democorp.com", type: "Blackbox", status: "Scheduled", progress: 0, vulnerabilities: { critical: 0, high: 0, medium: 0, low: 0 }, startedAt: daysAgo(0) },
+  { id: "10", name: "IoT Devices", target: "iot.democorp.com", type: "Blackbox", status: "Failed", progress: 10, vulnerabilities: { critical: 2, high: 4, medium: 8, low: 1 }, startedAt: daysAgo(9) },
+  { id: "11", name: "Temp Data", target: "files.democorp.com", type: "Blackbox", status: "Failed", progress: 10, vulnerabilities: { critical: 0, high: 2, medium: 3, low: 1 }, startedAt: daysAgo(11) },
 ];
 
 export const activityLogs: LogEntry[] = [
@@ -116,15 +89,6 @@ export const findings: Finding[] = [
     description: "No effective rate limiting detected on login attempts. Automated brute-force attempts possible.",
   },
 ];
-
-export const scanDetailMeta = {
-  scanType: "Grey Box",
-  targets: "google.com",
-  startedAt: "Nov 22, 09:00AM",
-  credentials: "2 Active",
-  files: "Control.pdf",
-  checklists: "40/350",
-};
 
 export const scanSteps = [
   { label: "Spidering", icon: "spider" },

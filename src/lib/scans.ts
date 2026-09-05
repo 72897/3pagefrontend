@@ -1,0 +1,94 @@
+export const STATUSES = ["Running", "Completed", "Scheduled", "Failed", "Stopped"] as const;
+export const TYPES = ["Greybox", "Blackbox"] as const;
+export type Status = (typeof STATUSES)[number];
+export type ScanType = (typeof TYPES)[number];
+
+export interface Vulnerabilities {
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+}
+
+export interface Scan {
+  id: string;
+  name: string;
+  target: string;
+  type: ScanType;
+  status: Status;
+  progress: number;
+  vulnerabilities: Vulnerabilities;
+  startedAt: string;
+}
+
+export interface View {
+  search: string;
+  status: string;
+  type: string;
+  sort: "newest" | "name" | "severity";
+}
+
+const NONE: Vulnerabilities = { critical: 0, high: 0, medium: 0, low: 0 };
+const DEMO_RESULT: Vulnerabilities = { critical: 1, high: 1, medium: 1, low: 0 };
+export const SCAN_SECONDS = 40; // how long a demo scan runs
+
+/** Works out the progress of a running demo scan from its start time, so a reload does not reset it. */
+export function atTime(scan: Scan, now: number): Scan {
+  if (scan.status !== "Running") return scan;
+  const progress = Math.min(100, Math.max(0, Math.floor((now - Date.parse(scan.startedAt)) / (SCAN_SECONDS * 10))));
+  return progress === 100
+    ? { ...scan, progress, status: "Completed", vulnerabilities: DEMO_RESULT }
+    : { ...scan, progress };
+}
+
+export function createScan(form: { name: string; target: string; type: ScanType }, now = new Date()): Scan {
+  const name = form.name.trim();
+  const target = form.target.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  if (!name) throw new Error("Enter a name for the scan");
+  if (!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(target)) throw new Error("Enter a host such as app.example.com");
+  return { id: crypto.randomUUID(), name, target, type: form.type, status: "Running", progress: 0, vulnerabilities: NONE, startedAt: now.toISOString() };
+}
+
+const weight = ({ critical, high, medium, low }: Vulnerabilities) => critical * 1e9 + high * 1e6 + medium * 1e3 + low;
+
+export function selectScans(scans: Scan[], view: View): Scan[] {
+  const text = view.search.trim().toLowerCase();
+  return scans
+    .filter(
+      (scan) =>
+        `${scan.name} ${scan.target} ${scan.type}`.toLowerCase().includes(text) &&
+        (!view.status || scan.status === view.status) &&
+        (!view.type || scan.type === view.type)
+    )
+    .sort((a, b) => {
+      if (view.sort === "name") return a.name.localeCompare(b.name);
+      if (view.sort === "severity") return weight(b.vulnerabilities) - weight(a.vulnerabilities);
+      return Date.parse(b.startedAt) - Date.parse(a.startedAt);
+    });
+}
+
+export function totals(scans: Scan[]): Vulnerabilities {
+  return scans.reduce(
+    (sum, { vulnerabilities: v }) => ({ critical: sum.critical + v.critical, high: sum.high + v.high, medium: sum.medium + v.medium, low: sum.low + v.low }),
+    NONE
+  );
+}
+
+// A leading = + - or @ would run as a formula when the file is opened in Excel
+const cell = (value: string | number) => {
+  const text = String(value);
+  return `"${(typeof value === "string" && /^[=+\-@\t]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
+};
+
+export function toCsv(scans: Scan[]): string {
+  const rows = scans.map((s) => [s.name, s.target, s.type, s.status, s.progress, s.vulnerabilities.critical, s.vulnerabilities.high, s.vulnerabilities.medium, s.vulnerabilities.low, s.startedAt]);
+  return [["Name", "Target", "Type", "Status", "Progress", "Critical", "High", "Medium", "Low", "Started"], ...rows].map((row) => row.map(cell).join(",")).join("\r\n");
+}
+
+export function download(name: string, text: string) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(["\ufeff", text], { type: "text/csv" }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}

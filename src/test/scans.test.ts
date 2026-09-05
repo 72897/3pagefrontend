@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { sampleScans } from "../data/mockData";
+import { atTime, createScan, SCAN_SECONDS, selectScans, toCsv, totals, type View } from "../lib/scans";
+
+const view: View = { search: "", status: "", type: "", sort: "newest" };
+const form = { name: "Shop", target: "https://Shop.example.com/login", type: "Greybox" as const };
+
+describe("scans", () => {
+  it("keeps only the host of a target and refuses other text", () => {
+    expect(createScan(form).target).toBe("shop.example.com");
+    expect(() => createScan({ ...form, target: "not a host" })).toThrow("host");
+    expect(() => createScan({ ...form, name: " " })).toThrow("name");
+  });
+  it("moves forward with time and then stays finished", () => {
+    const scan = createScan(form, new Date(0));
+    expect(atTime(scan, (SCAN_SECONDS * 1000) / 2).progress).toBe(50);
+    const done = atTime(scan, SCAN_SECONDS * 1000);
+    expect([done.progress, done.status]).toEqual([100, "Completed"]);
+    expect(atTime({ ...scan, status: "Stopped", progress: 30 }, 1e12).progress).toBe(30);
+  });
+  it("filters and sorts together", () => {
+    expect(selectScans(sampleScans, { ...view, status: "Failed", type: "Blackbox" }).every((s) => s.status === "Failed")).toBe(true);
+    const counts = selectScans(sampleScans, { ...view, sort: "severity" }).map((s) => s.vulnerabilities.critical);
+    expect(counts).toEqual([...counts].sort((a, b) => b - a));
+    expect(selectScans(sampleScans, { ...view, search: "zzz" })).toEqual([]);
+  });
+  it("adds up the findings", () => {
+    expect(totals([])).toEqual({ critical: 0, high: 0, medium: 0, low: 0 });
+    expect(totals(sampleScans).critical).toBe(sampleScans.reduce((sum, s) => sum + s.vulnerabilities.critical, 0));
+  });
+  it("writes a CSV that is safe to open in a spreadsheet", () => {
+    const csv = toCsv([createScan({ ...form, name: '=HYPERLINK("x")' })]);
+    expect(csv).toContain(`"'=HYPERLINK(""x"")"`);
+  });
+});
