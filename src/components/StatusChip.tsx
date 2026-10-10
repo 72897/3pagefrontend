@@ -1,8 +1,9 @@
 import { cn } from "../lib/utils";
-
-type Status = "Completed" | "Scheduled" | "Failed";
+import type { Status } from "../lib/scans";
 
 const statusStyles: Record<Status, string> = {
+  Running: "bg-primary/15 text-primary border-primary/30",
+  Stopped: "bg-muted text-muted-foreground border-border",
   Completed: "bg-status-completed/15 text-status-completed border-status-completed/30",
   Scheduled: "bg-muted text-muted-foreground border-border",
   Failed: "bg-status-failed/15 text-status-failed border-status-failed/30",

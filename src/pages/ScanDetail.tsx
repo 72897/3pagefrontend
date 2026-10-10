@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Home,
   Bug,
@@ -7,14 +7,14 @@ import {
   FlaskConical,
   ShieldCheck,
   FileText,
-  ChevronDown,
-  X,
   Loader2,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { SeverityBadge } from "../components/SeverityBadge";
-import { activityLogs, findings, scanDetailMeta, scanSteps } from "../data/mockData";
+import { activityLogs, findings, scanSteps } from "../data/mockData";
+import { download, toCsv } from "../lib/scans";
+import { useScans } from "../ScansContext";
 import { toast } from "sonner";
 
 const stepIcons = [Bug, Network, FlaskConical, ShieldCheck, FileText];
@@ -22,7 +22,29 @@ const stepIcons = [Bug, Network, FlaskConical, ShieldCheck, FileText];
 export default function ScanDetail() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"activity" | "verification">("activity");
-  const activeStepIndex = 0;
+  const { id } = useParams();
+  const { scans, stop, remove } = useScans();
+  const scan = scans.find((item) => item.id === id);
+
+  if (!scan)
+    return (
+      <div className="p-10 text-center text-foreground">
+        This scan does not exist. <Link to="/dashboard" className="underline">See all scans</Link>
+      </div>
+    );
+
+  const { status, progress, vulnerabilities } = scan;
+  const running = status === "Running";
+  const activeStepIndex = status === "Completed" ? scanSteps.length : Math.floor((progress / 100) * scanSteps.length);
+  const started = status !== "Scheduled";
+  const shownLogs = started ? activityLogs.slice(0, Math.max(1, Math.ceil((progress / 100) * activityLogs.length))) : [];
+  const shownFindings = status === "Completed" ? findings : [];
+  const facts = {
+    type: scan.type,
+    target: scan.target,
+    started: started ? new Date(scan.startedAt).toLocaleString() : "Not started",
+    status,
+  };
 
   const renderLogMessage = (message: string) => {
     // Highlight URLs, code snippets, and keywords
@@ -63,30 +85,31 @@ export default function ScanDetail() {
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
         <div className="flex items-center gap-2 text-sm">
-          <span className="font-semibold text-foreground">Scan</span>
+          <Link to="/dashboard" aria-label="All scans"><Home className="h-3.5 w-3.5 text-muted-foreground" /></Link>
           <span className="text-muted-foreground">/</span>
-          <Home className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-muted-foreground">/</span>
-          <span className="text-muted-foreground">Private Assets</span>
-          <span className="text-muted-foreground">/</span>
-          <span className="text-muted-foreground">New Scan</span>
+          <h1 className="font-semibold text-foreground">{scan.name}</h1>
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <button
-            onClick={() => toast.info("Generating report...")}
+            onClick={() => download(`scan-${scan.target}.csv`, toCsv([scan]))}
             className="px-4 py-2 text-sm font-medium rounded-lg border border-primary bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
           >
-            Export Report
+            Export CSV
           </button>
           <button
             onClick={() => {
-              toast.info("Scan stopped");
-              navigate("/dashboard");
+              if (running) {
+                stop(scan.id);
+                toast.info("Scan stopped");
+              } else if (window.confirm(`Delete ${scan.name}?`)) {
+                remove(scan.id);
+                navigate("/dashboard");
+              }
             }}
             className="px-4 py-2 text-sm font-medium rounded-lg border border-border bg-background text-foreground hover:bg-accent transition-colors"
           >
-            Stop Scan
+            {running ? "Stop Scan" : "Delete"}
           </button>
         </div>
       </div>
@@ -106,13 +129,13 @@ export default function ScanDetail() {
                   fill="none"
                   stroke="hsl(var(--primary))"
                   strokeWidth="8"
-                  strokeDasharray={`${0 * 3.27} 327`}
+                  strokeDasharray={`${progress * 3.27} 327`}
                   strokeLinecap="round"
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-bold text-foreground">0%</span>
-                <span className="text-xs text-muted-foreground">In Progress</span>
+                <span className="text-2xl font-bold text-foreground">{progress}%</span>
+                <span className="text-xs text-muted-foreground">{status}</span>
               </div>
             </div>
 
@@ -121,12 +144,13 @@ export default function ScanDetail() {
               <div className="flex items-center justify-between">
                 {scanSteps.map((step, i) => {
                   const Icon = stepIcons[i];
-                  const isActive = i === activeStepIndex;
+                  const isActive = i === activeStepIndex && started;
+                  const isDone = i < activeStepIndex;
                   return (
                     <div key={step.label} className="flex flex-col items-center gap-2 flex-1">
                       <div
                         className={`h-12 w-12 rounded-xl flex items-center justify-center transition-colors ${
-                          isActive
+                          isActive || isDone
                             ? "bg-primary text-primary-foreground"
                             : "bg-muted text-muted-foreground"
                         }`}
@@ -148,11 +172,11 @@ export default function ScanDetail() {
           </div>
 
           {/* Metadata row */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-6 pt-6 border-t border-border">
-            {Object.entries(scanDetailMeta).map(([key, value]) => (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-6 border-t border-border">
+            {Object.entries(facts).map(([key, value]) => (
               <div key={key}>
                 <p className="text-xs text-muted-foreground capitalize">
-                  {key.replace(/([A-Z])/g, " $1").trim()}
+                  {key}
                 </p>
                 <p className="text-sm font-medium text-foreground mt-0.5">{value}</p>
               </div>
@@ -169,19 +193,14 @@ export default function ScanDetail() {
               <div className="flex items-center gap-3">
                 <div className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse-glow" />
                 <span className="text-sm font-semibold text-foreground">Live Scan Console</span>
-                <span className="flex items-center gap-1 text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full">
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  Running...
-                </span>
+                {running && (
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Running...
+                  </span>
+                )}
               </div>
-              <div className="flex items-center gap-1">
-                <button className="p-1 rounded hover:bg-accent transition-colors">
-                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                </button>
-                <button className="p-1 rounded hover:bg-accent transition-colors">
-                  <X className="h-4 w-4 text-muted-foreground" />
-                </button>
-              </div>
+              <span className="text-xs text-muted-foreground">Sample output</span>
             </div>
 
             {/* Tabs */}
@@ -211,12 +230,12 @@ export default function ScanDetail() {
             {/* Log content */}
             <div className="flex-1 overflow-auto p-4 space-y-4 font-mono text-sm">
               {activeTab === "activity" ? (
-                activityLogs.map((log, i) => (
+                shownLogs.map((log, i) => (
                   <motion.div
                     key={i}
                     initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.05 }}
+                    
                     className="leading-relaxed"
                   >
                     <span className="text-console-timestamp">[{log.timestamp}]</span>{" "}
@@ -237,7 +256,8 @@ export default function ScanDetail() {
               <h3 className="text-sm font-semibold text-foreground">Finding Log</h3>
             </div>
             <div className="flex-1 overflow-auto p-4 space-y-4">
-              {findings.map((finding, i) => (
+              {shownFindings.length === 0 && <p className="text-sm text-muted-foreground">Findings are listed when the scan is completed.</p>}
+              {shownFindings.map((finding, i) => (
                 <motion.div
                   key={finding.id}
                   initial={{ opacity: 0, x: 10 }}
@@ -260,23 +280,12 @@ export default function ScanDetail() {
 
         {/* Status bar */}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 rounded-lg border border-border bg-card text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-muted-foreground" />
-            Sub-Agents: 0
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-muted-foreground" />
-            Parallel Executions: 2
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-muted-foreground" />
-            Operations: 1
-          </span>
+          <span>Findings in this scan</span>
           <div className="ml-auto flex items-center gap-4">
-            <span>Critical: 0</span>
-            <span>High: 0</span>
-            <span>Medium: 0</span>
-            <span>Low: 0</span>
+            <span>Critical: {vulnerabilities.critical}</span>
+            <span>High: {vulnerabilities.high}</span>
+            <span>Medium: {vulnerabilities.medium}</span>
+            <span>Low: {vulnerabilities.low}</span>
           </div>
         </div>
       </div>
