@@ -1,36 +1,46 @@
-import React, { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  Search,
-  SlidersHorizontal,
-  Columns3,
-  Plus,
-  ArrowUp,
-  ArrowDown,
-  Home,
-  ShieldAlert,
-  AlertTriangle,
-  Clock,
-} from "lucide-react";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { AlertTriangle, Home, Plus, Search, ShieldAlert } from "lucide-react";
 import { motion } from "framer-motion";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { SeverityBadge } from "../components/SeverityBadge";
 import { StatusChip } from "../components/StatusChip";
-import { orgStats, severityStats, scans } from "../data/mockData";
-import { toast } from "sonner";
+import { NewScanDialog } from "../components/NewScanDialog";
+import { org } from "../data/mockData";
+import { download, selectScans, STATUSES, toCsv, totals, TYPES, type Status, type View } from "../lib/scans";
+import { useScans } from "../ScansContext";
 
-export default function Dashboard() {
+const PAGE_SIZE = 8;
+const ago = (date: string) => {
+  const hours = Math.floor((Date.now() - Date.parse(date)) / 3_600_000);
+  return hours < 1 ? "just now" : hours < 24 ? `${hours}h ago` : `${Math.floor(hours / 24)}d ago`;
+};
+const select = "rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground";
+
+export default function Dashboard({ initialStatus = "" }: { initialStatus?: string }) {
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
+  const { scans } = useScans();
+  const [view, setView] = useState<View>({ search: "", status: initialStatus, type: "", sort: "newest" });
+  const [page, setPage] = useState(0);
+  const [creating, setCreating] = useState(false);
 
-  const filteredScans = useMemo(() => {
-    if (!search) return scans;
-    return scans.filter(
-      (s) =>
-        s.name.toLowerCase().includes(search.toLowerCase()) ||
-        s.type.toLowerCase().includes(search.toLowerCase())
-    );
-  }, [search]);
+  const change = (part: Partial<View>) => {
+    setView((old) => ({ ...old, ...part }));
+    setPage(0);
+  };
+  const filteredScans = selectScans(scans, view);
+  const pages = Math.max(1, Math.ceil(filteredScans.length / PAGE_SIZE));
+  const current = Math.min(page, pages - 1);
+  const shown = filteredScans.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
+  const found = totals(scans);
+  const severityStats = [
+    ["Critical Severity", found.critical],
+    ["High Severity", found.high],
+    ["Medium Severity", found.medium],
+    ["Low Severity", found.low],
+  ] as const;
+  const amount = (status: Status) => scans.filter((scan) => scan.status === status).length;
+  const facts = [["Org", org.name], ["Owner", org.owner], ["Total Scans", scans.length], ["Running", amount("Running")], ["Scheduled", amount("Scheduled")], ["Failed Scans", amount("Failed")]];
 
   const severityIcons = [ShieldAlert, AlertTriangle, AlertTriangle, AlertTriangle];
 
@@ -39,98 +49,46 @@ export default function Dashboard() {
       {/* Header bar */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
         <div className="flex items-center gap-2 text-sm">
-          <span className="font-semibold text-foreground">Scan</span>
-          <span className="text-muted-foreground">/</span>
           <Home className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-muted-foreground">/</span>
-          <span className="text-muted-foreground">Private Assets</span>
-          <span className="text-muted-foreground">/</span>
-          <span className="text-muted-foreground">New Scan</span>
+          <h1 className="font-semibold text-foreground">Scans</h1>
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <button
-            onClick={() => toast.info("Generating report...")}
-            className="px-4 py-2 text-sm font-medium rounded-lg border border-border bg-background text-foreground hover:bg-accent transition-colors"
+            disabled={filteredScans.length === 0}
+            onClick={() => download("scans.csv", toCsv(filteredScans))}
+            className="px-4 py-2 text-sm font-medium rounded-lg border border-border bg-background text-foreground hover:bg-accent transition-colors disabled:opacity-50"
           >
-            Export Report
-          </button>
-          <button
-            onClick={() => toast.info("Scan stopped")}
-            className="px-4 py-2 text-sm font-medium rounded-lg border border-border bg-background text-foreground hover:bg-accent transition-colors"
-          >
-            Stop Scan
+            Export CSV
           </button>
         </div>
       </div>
 
       {/* Org stats bar */}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3 border-b border-border text-sm shrink-0">
-        <span>
-          <span className="text-muted-foreground">Org:</span>{" "}
-          <span className="font-medium text-foreground">{orgStats.org}</span>
-        </span>
-        <span className="text-border">|</span>
-        <span>
-          <span className="text-muted-foreground">Owner:</span>{" "}
-          <span className="font-medium text-foreground">{orgStats.owner}</span>
-        </span>
-        <span className="text-border">|</span>
-        <span>
-          <span className="text-muted-foreground">Total Scans:</span>{" "}
-          <span className="font-medium text-foreground">{orgStats.totalScans}</span>
-        </span>
-        <span className="text-border">|</span>
-        <span>
-          <span className="text-muted-foreground">Scheduled:</span>{" "}
-          <span className="font-medium text-foreground">{orgStats.scheduled}</span>
-        </span>
-        <span className="text-border">|</span>
-        <span>
-          <span className="text-muted-foreground">Rescans:</span>{" "}
-          <span className="font-medium text-foreground">{orgStats.rescans}</span>
-        </span>
-        <span className="text-border">|</span>
-        <span>
-          <span className="text-muted-foreground">Failed Scans:</span>{" "}
-          <span className="font-medium text-foreground">{orgStats.failedScans}</span>
-        </span>
-        <div className="ml-auto flex items-center gap-1 text-muted-foreground">
-          <Clock className="h-3.5 w-3.5" />
-          <span>{orgStats.lastRefresh}</span>
-        </div>
+        {facts.map(([label, value]) => (
+          <span key={label}>
+            <span className="text-muted-foreground">{label}:</span> <span className="font-medium text-foreground">{value}</span>
+          </span>
+        ))}
       </div>
 
       <div className="flex-1 overflow-auto p-6 space-y-6">
         {/* Severity cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {severityStats.map((stat, i) => (
+          {severityStats.map(([label, count], i) => (
             <motion.div
-              key={stat.label}
+              key={label}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
               className="rounded-xl border border-border bg-card p-4"
             >
               <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-muted-foreground">{stat.label}</span>
+                <span className="text-sm text-muted-foreground">{label}</span>
                 {React.createElement(severityIcons[i], { className: "h-4 w-4 text-muted-foreground" })}
               </div>
-              <div className="flex items-end gap-3">
-                <span className="text-3xl font-bold text-foreground">{stat.count}</span>
-                <span
-                  className={`flex items-center gap-0.5 text-xs ${
-                    stat.direction === "up" ? "text-severity-critical" : "text-severity-low"
-                  }`}
-                >
-                  {stat.direction === "up" ? (
-                    <ArrowUp className="h-3 w-3" />
-                  ) : (
-                    <ArrowDown className="h-3 w-3" />
-                  )}
-                  {stat.change} {stat.description}
-                </span>
-              </div>
+              <span className="text-3xl font-bold text-foreground">{count}</span>
             </motion.div>
           ))}
         </div>
@@ -141,28 +99,28 @@ export default function Dashboard() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <input
               type="text"
-              placeholder="Search scans by name or type..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-input bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition"
+              placeholder="Search name, target or type..."
+              aria-label="Search scans"
+              value={view.search}
+              onChange={(e) => change({ search: e.target.value })}
+              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-input bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring transition"
             />
           </div>
+          <select aria-label="Status" value={view.status} onChange={(e) => change({ status: e.target.value })} className={select}>
+            <option value="">Any status</option>
+            {STATUSES.map((status) => <option key={status}>{status}</option>)}
+          </select>
+          <select aria-label="Type" value={view.type} onChange={(e) => change({ type: e.target.value })} className={select}>
+            <option value="">Any type</option>
+            {TYPES.map((type) => <option key={type}>{type}</option>)}
+          </select>
+          <select aria-label="Sort" value={view.sort} onChange={(e) => change({ sort: e.target.value as View["sort"] })} className={select}>
+            <option value="newest">Newest first</option>
+            <option value="severity">Most severe first</option>
+            <option value="name">Name</option>
+          </select>
           <button
-            onClick={() => toast.info("Filter panel opened")}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-input bg-background text-sm text-foreground hover:bg-accent transition-colors"
-          >
-            <SlidersHorizontal className="h-4 w-4" />
-            Filter
-          </button>
-          <button
-            onClick={() => toast.info("Column settings opened")}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-input bg-background text-sm text-foreground hover:bg-accent transition-colors"
-          >
-            <Columns3 className="h-4 w-4" />
-            Column
-          </button>
-          <button
-            onClick={() => toast.success("New scan initiated!")}
+            onClick={() => setCreating(true)}
             className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity ml-auto"
           >
             <Plus className="h-4 w-4" />
@@ -185,7 +143,7 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody>
-                {filteredScans.map((scan, i) => (
+                {shown.map((scan, i) => (
                   <motion.tr
                     key={scan.id}
                     initial={{ opacity: 0 }}
@@ -194,7 +152,10 @@ export default function Dashboard() {
                     onClick={() => navigate(`/scans/${scan.id}`)}
                     className="border-b border-border last:border-0 hover:bg-accent/50 cursor-pointer transition-colors"
                   >
-                    <td className="px-4 py-3.5 font-medium text-foreground">{scan.name}</td>
+                    <td className="px-4 py-3.5">
+                      <Link to={`/scans/${scan.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-foreground hover:underline">{scan.name}</Link>
+                      <span className="block text-xs text-muted-foreground">{scan.target}</span>
+                    </td>
                     <td className="px-4 py-3.5 text-muted-foreground">{scan.type}</td>
                     <td className="px-4 py-3.5">
                       <StatusChip status={scan.status} />
@@ -226,7 +187,7 @@ export default function Dashboard() {
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 text-right text-muted-foreground">{scan.lastScan}</td>
+                    <td className="px-4 py-3.5 text-right text-muted-foreground">{scan.status === "Scheduled" ? "Not started" : ago(scan.startedAt)}</td>
                   </motion.tr>
                 ))}
               </tbody>
@@ -236,13 +197,14 @@ export default function Dashboard() {
 
         {/* Pagination */}
         <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>Showing {filteredScans.length} of 100 Scans</span>
+          <span>{filteredScans.length} scans, page {current + 1} of {pages}</span>
           <div className="flex items-center gap-1">
-            <button className="p-2 rounded hover:bg-accent transition-colors">&lt;</button>
-            <button className="p-2 rounded hover:bg-accent transition-colors">&gt;</button>
+            <button aria-label="Previous page" disabled={current === 0} onClick={() => setPage(current - 1)} className="p-2 rounded hover:bg-accent disabled:opacity-40">&lt;</button>
+            <button aria-label="Next page" disabled={current === pages - 1} onClick={() => setPage(current + 1)} className="p-2 rounded hover:bg-accent disabled:opacity-40">&gt;</button>
           </div>
         </div>
       </div>
+      {creating && <NewScanDialog onClose={() => setCreating(false)} onCreated={(scan) => navigate(`/scans/${scan.id}`)} />}
     </div>
   );
 }

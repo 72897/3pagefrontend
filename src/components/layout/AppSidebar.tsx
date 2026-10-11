@@ -27,9 +27,10 @@ const bottomNav = [
 interface AppSidebarProps {
   collapsed?: boolean;
   onToggle?: () => void;
+  onNavigate?: () => void;
 }
 
-export function AppSidebar({ collapsed = false,  }: AppSidebarProps) {
+export function AppSidebar({ collapsed = false, onNavigate }: AppSidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -37,7 +38,10 @@ export function AppSidebar({ collapsed = false,  }: AppSidebarProps) {
 
   const NavItem = ({ item }: { item: (typeof mainNav)[0] }) => (
     <button
-      onClick={() => navigate(item.path)}
+      onClick={() => {
+        navigate(item.path);
+        onNavigate?.();
+      }}
       className={cn(
         "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
         isActive(item.path)

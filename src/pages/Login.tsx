@@ -31,10 +31,10 @@ export default function Login() {
       {/* Left - Branding */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
         {/* Gradient background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#0a0a0a] via-[#0f1a1a] to-[#1a0a0a]">
-          <div className="absolute bottom-0 left-0 w-full h-1/2 bg-gradient-to-t from-[#c44a20]/30 via-[#0CC8A8]/10 to-transparent" />
-          <div className="absolute top-1/4 right-0 w-1/2 h-1/2 bg-gradient-to-l from-[#0CC8A8]/20 to-transparent rounded-full blur-[100px]" />
-          <div className="absolute bottom-0 left-1/4 w-1/2 h-1/3 bg-gradient-to-t from-[#c44a20]/40 to-transparent rounded-full blur-[80px]" />
+        <div className="absolute inset-0 bg-linear-to-br from-[#0a0a0a] via-[#0f1a1a] to-[#1a0a0a]">
+          <div className="absolute bottom-0 left-0 w-full h-1/2 bg-linear-to-t from-[#c44a20]/30 via-[#0CC8A8]/10 to-transparent" />
+          <div className="absolute top-1/4 right-0 w-1/2 h-1/2 bg-linear-to-l from-[#0CC8A8]/20 to-transparent rounded-full blur-[100px]" />
+          <div className="absolute bottom-0 left-1/4 w-1/2 h-1/3 bg-linear-to-t from-[#c44a20]/40 to-transparent rounded-full blur-[80px]" />
         </div>
 
         <div className="relative z-10 flex flex-col justify-between p-12 w-full text-[#f5f5f5]">
@@ -112,7 +112,7 @@ export default function Login() {
                 value={form.firstName}
                 onChange={(e) => setForm({ ...form, firstName: e.target.value })}
                 required
-                className="w-full px-4 py-3 rounded-lg border border-input bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition"
+                className="w-full px-4 py-3 rounded-lg border border-input bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring transition"
               />
               <input
                 type="text"
@@ -120,7 +120,7 @@ export default function Login() {
                 value={form.lastName}
                 onChange={(e) => setForm({ ...form, lastName: e.target.value })}
                 required
-                className="w-full px-4 py-3 rounded-lg border border-input bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition"
+                className="w-full px-4 py-3 rounded-lg border border-input bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring transition"
               />
             </div>
             <input
@@ -129,7 +129,7 @@ export default function Login() {
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               required
-              className="w-full px-4 py-3 rounded-lg border border-input bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition"
+              className="w-full px-4 py-3 rounded-lg border border-input bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring transition"
             />
             <div className="relative">
               <input
@@ -139,7 +139,7 @@ export default function Login() {
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 required
                 minLength={8}
-                className="w-full px-4 py-3 rounded-lg border border-input bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition pr-12"
+                className="w-full px-4 py-3 rounded-lg border border-input bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring transition pr-12"
               />
               <button
                 type="button"

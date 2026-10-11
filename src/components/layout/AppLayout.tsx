@@ -13,7 +13,7 @@ export function AppLayout() {
       {/* Mobile overlay */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-background/80 backdrop-blur-sm z-40 lg:hidden"
+          className="fixed inset-0 bg-background/80 backdrop-blur-xs z-40 lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
@@ -29,14 +29,14 @@ export function AppLayout() {
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <AppSidebar collapsed={false} onToggle={() => setMobileOpen(false)} />
+        <AppSidebar collapsed={false} onNavigate={() => setMobileOpen(false)} />
       </div>
 
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top bar for mobile */}
         <div className="lg:hidden flex items-center justify-between px-4 py-3 border-b border-border">
-          <button onClick={() => setMobileOpen(true)} className="p-1">
+          <button aria-label="Open menu" onClick={() => setMobileOpen(true)} className="p-1">
             <Menu className="h-5 w-5 text-foreground" />
           </button>
           <div className="flex items-center gap-2">
