@@ -142,3 +142,11 @@ export function riskyHosts(scans: Scan[], most = 5): Host[] {
     .sort((a, b) => weight(b.latest.vulnerabilities) - weight(a.latest.vulnerabilities))
     .slice(0, most);
 }
+
+/** Percent of the finished scans without critical or high findings. Null before the first one is finished. */
+export function passRate(scans: Scan[]): number | null {
+  const finished = scans.filter((scan) => scan.status === "Completed");
+  if (finished.length === 0) return null;
+  const passed = finished.filter(({ vulnerabilities: v }) => v.critical + v.high === 0).length;
+  return Math.round((passed / finished.length) * 100);
+}

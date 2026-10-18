@@ -7,7 +7,7 @@ import { SeverityBadge } from "../components/SeverityBadge";
 import { StatusChip } from "../components/StatusChip";
 import { NewScanDialog } from "../components/NewScanDialog";
 import { org } from "../data/mockData";
-import { ago, download, risk, riskyHosts, selectScans, STATUSES, toCsv, toJson, totals, TYPES, type Status, type View } from "../lib/scans";
+import { ago, download, passRate, risk, riskyHosts, selectScans, STATUSES, toCsv, toJson, totals, TYPES, type Status, type View } from "../lib/scans";
 import { useScans } from "../ScansContext";
 
 const PAGE_SIZE = 8;
@@ -37,7 +37,7 @@ export default function Dashboard({ initialStatus = "" }: { initialStatus?: stri
     ["Low Severity", found.low],
   ] as const;
   const amount = (status: Status) => scans.filter((scan) => scan.status === status).length;
-  const facts = [["Org", org.name], ["Owner", org.owner], ["Total Scans", scans.length], ["Running", amount("Running")], ["Scheduled", amount("Scheduled")], ["Failed Scans", amount("Failed")]];
+  const facts = [["Org", org.name], ["Owner", org.owner], ["Total Scans", scans.length], ["Running", amount("Running")], ["Scheduled", amount("Scheduled")], ["Failed Scans", amount("Failed")], ["Without high findings", passRate(scans) === null ? "-" : `${passRate(scans)}%`]];
 
   const hosts = riskyHosts(scans);
   const severityIcons = [ShieldAlert, AlertTriangle, AlertTriangle, AlertTriangle];

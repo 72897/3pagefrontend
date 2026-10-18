@@ -64,6 +64,11 @@ describe("scans", () => {
     expect(rules.riskyHosts(list, 1)).toHaveLength(1);
     expect(rules.riskyHosts([createScan(form)])).toEqual([]);
   });
+  it("works out the pass rate of finished scans", () => {
+    const done = (high: number) => ({ ...createScan(form), status: "Completed" as const, vulnerabilities: { critical: 0, high, medium: 3, low: 0 } });
+    expect(rules.passRate([createScan(form)])).toBeNull();
+    expect(rules.passRate([done(0), done(1), done(2), createScan(form)])).toBe(33);
+  });
   it("adds up the findings", () => {
     expect(totals([])).toEqual({ critical: 0, high: 0, medium: 0, low: 0 });
     expect(totals(sampleScans).critical).toBe(sampleScans.reduce((sum, s) => sum + s.vulnerabilities.critical, 0));
