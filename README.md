@@ -18,7 +18,9 @@ Security scanners produce long lists of findings. A team needs to see quickly wh
 - Search, filters, sorting and pages
 - New scans that run now or later, with live progress
 - Scan page with console, findings, stop and delete
-- Schedule page and CSV export
+- Risk level for every scan, and a list of the hosts to fix first
+- Schedule page, CSV and JSON export
+- Filters are remembered while you look at a scan
 - Light and dark theme, layout for phones
 
 ## Built with
