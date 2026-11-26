@@ -150,3 +150,21 @@ export function passRate(scans: Scan[]): number | null {
   const passed = finished.filter(({ vulnerabilities: v }) => v.critical + v.high === 0).length;
   return Math.round((passed / finished.length) * 100);
 }
+
+export const START: View = { search: "", status: "", type: "", sort: "newest" };
+
+/** Unknown values, for example from an older version, are replaced by the normal ones. */
+export function readView(saved: string | null): View {
+  try {
+    const value = JSON.parse(saved ?? "") as Partial<View>;
+    const known = <T extends string>(list: readonly T[], item: unknown) => list.includes(item as T);
+    return {
+      search: typeof value.search === "string" ? value.search : "",
+      status: known(STATUSES, value.status) ? value.status! : "",
+      type: known(TYPES, value.type) ? value.type! : "",
+      sort: known(SORTS, value.sort) ? value.sort! : "newest",
+    };
+  } catch {
+    return START;
+  }
+}

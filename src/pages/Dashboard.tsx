@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AlertTriangle, Home, Plus, Search, ShieldAlert } from "lucide-react";
 import { motion } from "framer-motion";
@@ -7,8 +7,9 @@ import { SeverityBadge } from "../components/SeverityBadge";
 import { StatusChip } from "../components/StatusChip";
 import { NewScanDialog } from "../components/NewScanDialog";
 import { org } from "../data/mockData";
-import { ago, download, passRate, risk, riskyHosts, selectScans, STATUSES, toCsv, toJson, totals, TYPES, type Status, type View } from "../lib/scans";
+import { ago, download, passRate, readView, risk, riskyHosts, selectScans, STATUSES, toCsv, toJson, totals, TYPES, type Status, type View } from "../lib/scans";
 import { useScans } from "../ScansContext";
+import { START } from "../lib/scans";
 
 const PAGE_SIZE = 8;
 
@@ -17,7 +18,11 @@ const select = "rounded-lg border border-input bg-background px-3 py-2.5 text-sm
 export default function Dashboard({ initialStatus = "" }: { initialStatus?: string }) {
   const navigate = useNavigate();
   const { scans } = useScans();
-  const [view, setView] = useState<View>({ search: "", status: initialStatus, type: "", sort: "newest" });
+  // Pages that show one status only start fresh, the main list remembers its filters in this tab
+  const [view, setView] = useState<View>(() => (initialStatus ? { ...START, status: initialStatus } : readView(sessionStorage.getItem("scan-view"))));
+  useEffect(() => {
+    if (!initialStatus) sessionStorage.setItem("scan-view", JSON.stringify(view));
+  }, [view, initialStatus]);
   const [page, setPage] = useState(0);
   const [creating, setCreating] = useState(false);
 

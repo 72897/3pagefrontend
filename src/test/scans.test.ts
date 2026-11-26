@@ -69,6 +69,12 @@ describe("scans", () => {
     expect(rules.passRate([createScan(form)])).toBeNull();
     expect(rules.passRate([done(0), done(1), done(2), createScan(form)])).toBe(33);
   });
+  it("reads saved filters and ignores what it does not know", () => {
+    const saved: View = { search: "shop", status: "Failed", type: "Greybox", sort: "host" };
+    expect(rules.readView(JSON.stringify(saved))).toEqual(saved);
+    expect(rules.readView('{"status":"Gone","sort":"size","search":4}')).toEqual(rules.START);
+    for (const text of [null, "", "{", "null"]) expect(rules.readView(text)).toEqual(rules.START);
+  });
   it("adds up the findings", () => {
     expect(totals([])).toEqual({ critical: 0, high: 0, medium: 0, low: 0 });
     expect(totals(sampleScans).critical).toBe(sampleScans.reduce((sum, s) => sum + s.vulnerabilities.critical, 0));
