@@ -7,6 +7,7 @@ import { AppLayout } from "./components/layout/AppLayout";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import ScanDetail from "./pages/ScanDetail";
+import ComingSoon from "./pages/ComingSoon";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -22,12 +23,12 @@ const App = () => (
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/scans/:id" element={<ScanDetail />} />
-            <Route path="/projects" element={<Dashboard />} />
+            <Route path="/projects" element={<ComingSoon />} />
             <Route path="/scans" element={<Dashboard />} />
-            <Route path="/schedule" element={<Dashboard />} />
-            <Route path="/notifications" element={<Dashboard />} />
-            <Route path="/settings" element={<Dashboard />} />
-            <Route path="/support" element={<Dashboard />} />
+            <Route path="/schedule" element={<ComingSoon />} />
+            <Route path="/notifications" element={<ComingSoon />} />
+            <Route path="/settings" element={<ComingSoon />} />
+            <Route path="/support" element={<ComingSoon />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
