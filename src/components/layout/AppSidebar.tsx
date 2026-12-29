@@ -29,7 +29,7 @@ interface AppSidebarProps {
   onToggle?: () => void;
 }
 
-export function AppSidebar({ collapsed = false, onToggle }: AppSidebarProps) {
+export function AppSidebar({ collapsed = false,  }: AppSidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
 
