@@ -29,14 +29,29 @@ Security scanners produce long lists of findings. A team needs to see quickly wh
 - Tailwind CSS 4 and shadcn/ui
 - Vitest
 
-## Run it locally
+## How to run it
 
-```bash
-git clone https://github.com/72897/3pagefrontend.git
-cd 3pagefrontend
-npm install
-npm run dev
-```
+1. Install [Node.js](https://nodejs.org) 22 or newer.
+
+2. On this page, click the green **Code** button, then **Download ZIP**. Extract the ZIP file.
+
+3. Open the extracted folder. On Windows, click the address bar, type `cmd` and press Enter. A black window opens in this folder.
+
+4. Install the libraries. This is needed only once.
+
+   ```bash
+   npm install
+   ```
+
+5. Start the app.
+
+   ```bash
+   npm run dev
+   ```
+
+6. Open http://localhost:5173 in your browser.
+
+To stop the app, press Ctrl + C in the black window.
 
 | Command | What it does |
 | --- | --- |
